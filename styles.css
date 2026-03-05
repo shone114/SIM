@@ -1,0 +1,388 @@
+/* ═══════════════════════════════════════════════════════════════════
+   styles.css – Premium Racing HUD for VR Driving Instinct Trainer
+   Non-blocking notifications, glassmorphism, Orbitron font.
+   ═══════════════════════════════════════════════════════════════════ */
+
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800&family=Rajdhani:wght@400;600;700&display=swap');
+
+:root {
+  --hud-bg: rgba(8, 12, 22, 0.65);
+  --hud-border: rgba(100, 180, 255, 0.15);
+  --hud-glow: rgba(56, 189, 248, 0.25);
+  --accent: #38bdf8;
+  --danger: #ef4444;
+  --success: #22c55e;
+  --warning: #f59e0b;
+  --text-primary: #f0f6ff;
+  --text-dim: rgba(200, 220, 255, 0.5);
+  --glass-blur: 16px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  font-family: 'Rajdhani', 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ─── Overlay Container ──────────────────────────────────────────── */
+#ui-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1000;
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   SPEEDOMETER PANEL — bottom right, compact
+   ═══════════════════════════════════════════════════════════════════ */
+#speed-panel {
+  position: absolute;
+  bottom: 24px;
+  right: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  background: var(--hud-bg);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  border: 1px solid var(--hud-border);
+  border-radius: 16px;
+  padding: 14px 18px 10px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+#speed-gauge {
+  position: relative;
+  width: 150px;
+  height: 90px;
+  overflow: hidden;
+}
+
+#speed-gauge svg {
+  width: 100%;
+  height: 100%;
+}
+
+.gauge-track {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.06);
+  stroke-width: 8;
+  stroke-linecap: round;
+}
+
+.gauge-fill {
+  fill: none;
+  stroke: url(#gaugeGradient);
+  stroke-width: 8;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.12s ease;
+}
+
+#speed-value {
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: 'Orbitron', monospace;
+  font-size: 36px;
+  font-weight: 800;
+  color: var(--text-primary);
+  text-shadow: 0 0 15px var(--hud-glow);
+  line-height: 1;
+}
+
+#speed-unit {
+  font-family: 'Orbitron', monospace;
+  font-size: 10px;
+  font-weight: 400;
+  color: var(--text-dim);
+  letter-spacing: 3px;
+  text-transform: uppercase;
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   INFO BAR (Gear + RPM) — small chips next to speedo
+   ═══════════════════════════════════════════════════════════════════ */
+#info-bar {
+  position: absolute;
+  bottom: 24px;
+  right: 210px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-end;
+}
+
+.info-chip {
+  background: var(--hud-bg);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  border: 1px solid var(--hud-border);
+  border-radius: 10px;
+  padding: 6px 14px;
+  color: var(--text-primary);
+  font-family: 'Orbitron', monospace;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+}
+
+.info-chip .label {
+  font-size: 8px;
+  color: var(--text-dim);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  display: block;
+  margin-bottom: 1px;
+}
+
+#gear-value {
+  font-size: 20px;
+  color: var(--accent);
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   TOAST NOTIFICATION — small non-blocking, top-right corner
+   Replaces the old full-width center alert banner.
+   ═══════════════════════════════════════════════════════════════════ */
+#toast-container {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 320px;
+  z-index: 1001;
+}
+
+.toast {
+  background: var(--hud-bg);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  border: 1px solid var(--hud-border);
+  border-radius: 10px;
+  padding: 10px 16px;
+  color: var(--text-primary);
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4);
+  opacity: 0;
+  transform: translateX(40px);
+  transition: opacity 0.3s ease, transform 0.3s ease;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.toast.visible {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.toast.toast-danger {
+  border-color: rgba(239, 68, 68, 0.4);
+}
+
+.toast.toast-success {
+  border-color: rgba(34, 197, 94, 0.3);
+}
+
+.toast.toast-warning {
+  border-color: rgba(245, 158, 11, 0.3);
+}
+
+.toast-icon {
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.toast-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.toast-title {
+  font-family: 'Orbitron', monospace;
+  font-size: 11px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+.toast-message {
+  font-size: 14px;
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   RESULT STRIP — thin bar at the top-left, NOT a blocking overlay
+   Shows scenario result, reaction time, result status.
+   ═══════════════════════════════════════════════════════════════════ */
+#result-strip {
+  position: absolute;
+  top: 20px;
+  left: 20px;
+  background: var(--hud-bg);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--hud-border);
+  border-radius: 12px;
+  padding: 12px 20px;
+  color: var(--text-primary);
+  font-size: 13px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.4);
+  opacity: 0;
+  transform: translateY(-20px);
+  transition: opacity 0.35s ease, transform 0.35s ease;
+  pointer-events: none;
+  max-width: 300px;
+}
+
+#result-strip.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+#result-strip .strip-header {
+  font-family: 'Orbitron', monospace;
+  font-size: 10px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  margin-bottom: 6px;
+}
+
+#result-strip .strip-title {
+  font-family: 'Orbitron', monospace;
+  font-size: 15px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+#result-strip .strip-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 3px 0;
+  font-size: 13px;
+}
+
+#result-strip .strip-label {
+  color: var(--text-dim);
+}
+
+#result-strip .strip-val {
+  font-family: 'Orbitron', monospace;
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.result-safe {
+  color: var(--success) !important;
+  text-shadow: 0 0 8px rgba(34, 197, 94, 0.3);
+}
+
+.result-collision {
+  color: var(--danger) !important;
+  text-shadow: 0 0 8px rgba(239, 68, 68, 0.3);
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   CONTROLS HELP — small, tucked into bottom-left
+   ═══════════════════════════════════════════════════════════════════ */
+.controls-help {
+  position: absolute;
+  bottom: 24px;
+  left: 24px;
+  background: var(--hud-bg);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  border: 1px solid var(--hud-border);
+  border-radius: 10px;
+  padding: 12px 16px;
+  color: var(--text-dim);
+  font-size: 12px;
+  line-height: 1.6;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+}
+
+.controls-help strong {
+  color: var(--text-primary);
+  font-family: 'Orbitron', monospace;
+  font-size: 10px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.controls-help p {
+  margin: 2px 0;
+}
+
+.key-badge {
+  display: inline-block;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 4px;
+  padding: 1px 6px;
+  font-family: 'Orbitron', monospace;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--accent);
+  margin-right: 3px;
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   COLLISION RED FLASH — subtle edge vignette, not full-screen block
+   ═══════════════════════════════════════════════════════════════════ */
+#collision-flash {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 40%, rgba(239, 68, 68, 0.3) 100%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+  z-index: 999;
+}
+
+#collision-flash.active {
+  opacity: 1;
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   RESPONSIVE
+   ═══════════════════════════════════════════════════════════════════ */
+@media (max-width: 768px) {
+  #speed-value {
+    font-size: 28px;
+  }
+
+  #speed-gauge {
+    width: 120px;
+    height: 72px;
+  }
+
+  .controls-help {
+    display: none;
+  }
+
+  #info-bar {
+    right: 180px;
+  }
+
+  #toast-container {
+    max-width: 240px;
+  }
+
+  .toast {
+    font-size: 12px;
+  }
+}

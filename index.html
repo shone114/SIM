@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VR Driving Instinct Trainer</title>
+    <meta name="description"
+        content="Train your driving instincts in VR – react to dangerous road hazards in a safe simulation.">
+
+    <!-- A-Frame 1.5 (includes three.js internally — NO separate three.js imports) -->
+    <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+
+    <!-- Custom Scripts (no external three.js post-processing needed) -->
+    <script src="postprocessing.js"></script>
+    <script src="scenarios.js"></script>
+    <script src="main.js"></script>
+
+    <!-- Styles -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <!-- Collision Edge Flash -->
+    <div id="collision-flash"></div>
+
+    <!-- ═══════════════════════════════════════════════════════════ -->
+    <!-- UI OVERLAY                                                    -->
+    <!-- ═══════════════════════════════════════════════════════════ -->
+    <div id="ui-overlay">
+
+        <!-- Speed Gauge (bottom-right) -->
+        <div id="speed-panel">
+            <div id="speed-gauge">
+                <svg viewBox="0 0 120 70">
+                    <defs>
+                        <linearGradient id="gaugeGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" stop-color="#22c55e" />
+                            <stop offset="50%" stop-color="#f59e0b" />
+                            <stop offset="100%" stop-color="#ef4444" />
+                        </linearGradient>
+                    </defs>
+                    <path class="gauge-track" d="M 10 65 A 50 50 0 0 1 110 65" />
+                    <path class="gauge-fill" id="gauge-fill" d="M 10 65 A 50 50 0 0 1 110 65" stroke-dasharray="188"
+                        stroke-dashoffset="188" />
+                </svg>
+                <span id="speed-value">0</span>
+            </div>
+            <span id="speed-unit">km / h</span>
+        </div>
+
+        <!-- Gear + RPM chips -->
+        <div id="info-bar">
+            <div class="info-chip">
+                <span class="label">Gear</span>
+                <span id="gear-value">1</span>
+            </div>
+            <div class="info-chip">
+                <span class="label">RPM</span>
+                <span id="rpm-value">800</span>
+            </div>
+        </div>
+
+        <!-- Toast Notifications (top-right, non-blocking) -->
+        <div id="toast-container"></div>
+
+        <!-- Compact Result Strip (top-left, non-blocking) -->
+        <div id="result-strip">
+            <div class="strip-header">SCENARIO RESULT</div>
+            <div class="strip-title">–</div>
+            <div class="strip-row">
+                <span class="strip-label">Result</span>
+                <span class="strip-val result-val">–</span>
+            </div>
+            <div class="strip-row">
+                <span class="strip-label">Reaction</span>
+                <span class="strip-val reaction-val">–</span>
+            </div>
+        </div>
+
+        <!-- Controls Help (bottom-left) -->
+        <div class="controls-help">
+            <strong>Controls</strong>
+            <p><span class="key-badge">W</span> Accelerate</p>
+            <p><span class="key-badge">S</span> Brake</p>
+            <p><span class="key-badge">A</span> Steer Left</p>
+            <p><span class="key-badge">D</span> Steer Right</p>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════════ -->
+    <!-- A-FRAME VR SCENE                                             -->
+    <!-- No aframe-environment-component (it had a finite world).     -->
+    <!-- No external three.js post-processing (caused version clash). -->
+    <!-- ═══════════════════════════════════════════════════════════ -->
+    <a-scene hazard-system fog="type: exponential; color: #0a0e18; density: 0.022"
+        renderer="antialias: true; colorManagement: true" vr-mode-ui="enabled: true" background="color: #050a14">
+
+        <!-- Sky gradient using a large sphere with emissive flat shader -->
+        <a-sky color="#060d1f"></a-sky>
+
+        <!-- Stars (small white dots scattered on a large sphere above) -->
+        <a-entity id="stars"></a-entity>
+
+        <!-- Road system spawns itself dynamically, including ground strips -->
+        <a-entity road-system></a-entity>
+
+        <!-- ═══════════════════════════════════════════════════════ -->
+        <!-- PLAYER CAR                                               -->
+        <!-- ═══════════════════════════════════════════════════════ -->
+        <a-entity id="player" position="0 0.35 0" driving-controls engine-audio>
+
+            <!-- VR Camera -->
+            <a-camera position="-0.35 1.25 0.3" wasd-controls-enabled="false" look-controls="pointerLockEnabled: false">
+                <!-- VR HUD (peripheral, non-blocking) -->
+                <a-text id="vr-speed" value="0 km/h" position="-1.2 -0.8 -1.8" color="#3befb0" width="3" font="monoid"
+                    baseline="bottom" opacity="0.75"></a-text>
+
+                <a-text id="vr-alert" value="" position="0.8 0.6 -2" align="right" color="#ff6666" width="3.5"
+                    font="monoid" opacity="0.8"></a-text>
+            </a-camera>
+
+            <!-- Car Interior -->
+            <!-- Dashboard -->
+            <a-box position="0 0.55 -0.5" width="2.1" height="0.35" depth="0.6"
+                material="color: #1a1a1a; shader: flat"></a-box>
+
+            <!-- Instrument panel -->
+            <a-plane position="0 0.75 -0.78" width="0.6" height="0.25" rotation="-20 0 0"
+                material="shader: flat; color: #0d2040"></a-plane>
+
+            <!-- Steering wheel -->
+            <a-torus position="-0.35 0.65 -0.35" radius="0.18" radius-tubular="0.02" rotation="65 0 0"
+                material="color: #222; shader: flat"></a-torus>
+            <a-cylinder position="-0.35 0.45 -0.45" radius="0.025" height="0.4" rotation="25 0 0"
+                material="color: #333; shader: flat"></a-cylinder>
+
+            <!-- Center console -->
+            <a-box position="0 0.25 0" width="0.35" height="0.45" depth="1.2"
+                material="color: #111; shader: flat"></a-box>
+
+            <!-- A-Pillars -->
+            <a-box position="-1.0 1.15 -0.5" width="0.06" height="0.9" depth="0.06" rotation="0 0 8"
+                material="color: #111; shader: flat"></a-box>
+            <a-box position="1.0 1.15 -0.5" width="0.06" height="0.9" depth="0.06" rotation="0 0 -8"
+                material="color: #111; shader: flat"></a-box>
+
+            <!-- Hood -->
+            <a-box position="0 0.15 -1.6" width="2.0" height="0.2" depth="1.8"
+                material="color: #b91c1c; shader: flat"></a-box>
+
+            <!-- Floor -->
+            <a-box position="0 -0.1 0" width="2.2" height="0.15" depth="4.5"
+                material="color: #1a1a1a; shader: flat"></a-box>
+
+            <!-- Side panels -->
+            <a-box position="-1.08 0.45 0" width="0.08" height="0.6" depth="3.0"
+                material="color: #b91c1c; shader: flat"></a-box>
+            <a-box position="1.08 0.45 0" width="0.08" height="0.6" depth="3.0"
+                material="color: #b91c1c; shader: flat"></a-box>
+
+            <!-- Rear shelf -->
+            <a-box position="0 0.55 1.8" width="2.0" height="0.3" depth="0.6"
+                material="color: #1a1a1a; shader: flat"></a-box>
+
+            <!-- Brake Lights -->
+            <a-sphere id="brake-left" position="-0.85 0.4 2.28" radius="0.08"
+                material="color: #330000; emissive: #000; emissiveIntensity: 0.1"></a-sphere>
+            <a-sphere id="brake-right" position="0.85 0.4 2.28" radius="0.08"
+                material="color: #330000; emissive: #000; emissiveIntensity: 0.1"></a-sphere>
+
+            <!-- Headlights -->
+            <a-sphere position="-0.7 0.25 -2.5" radius="0.1"
+                material="color: #fffbe6; emissive: #fff9c4; emissiveIntensity: 0.7; shader: flat"></a-sphere>
+            <a-sphere position="0.7 0.25 -2.5" radius="0.1"
+                material="color: #fffbe6; emissive: #fff9c4; emissiveIntensity: 0.7; shader: flat"></a-sphere>
+
+            <!-- Headlight spot illumination -->
+            <a-light type="spot" position="-0.7 0.3 -2.6" rotation="-10 0 0" color="#ffe0b0" intensity="0.8" angle="45"
+                penumbra="0.5" distance="50"></a-light>
+            <a-light type="spot" position="0.7 0.3 -2.6" rotation="-10 0 0" color="#ffe0b0" intensity="0.8" angle="45"
+                penumbra="0.5" distance="50"></a-light>
+
+        </a-entity>
+
+        <!-- Scene Lighting -->
+        <a-light type="hemisphere" color="#2a3444" groundColor="#0a0f05" intensity="0.4"></a-light>
+        <a-light type="directional" color="#8899aa" position="-2 4 1" intensity="0.3"></a-light>
+        <a-light type="ambient" color="#111822" intensity="0.5"></a-light>
+
+    </a-scene>
+
+    <!-- Procedural star spawning (runs once) -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const scene = document.querySelector('a-scene');
+            scene.addEventListener('loaded', () => {
+                const starsEl = document.getElementById('stars');
+                for (let i = 0; i < 40; i++) {
+                    const star = document.createElement('a-sphere');
+                    const theta = Math.random() * Math.PI * 2;
+                    const phi = Math.random() * Math.PI * 0.4;
+                    const r = 60 + Math.random() * 30;
+                    const x = r * Math.sin(phi) * Math.cos(theta);
+                    const y = r * Math.cos(phi) + 15;
+                    const z = r * Math.sin(phi) * Math.sin(theta);
+                    star.setAttribute('radius', 0.08 + Math.random() * 0.12);
+                    star.setAttribute('position', `${x} ${y} ${z}`);
+                    star.setAttribute('material', 'shader: flat; color: #ffffff');
+                    star.setAttribute('segments-height', '2');
+                    star.setAttribute('segments-width', '3');
+                    starsEl.appendChild(star);
+                }
+            });
+        });
+    </script>
+</body>
+
+</html>
